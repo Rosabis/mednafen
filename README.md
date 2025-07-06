@@ -1,4 +1,5 @@
 This is Mednafen with clean CHD support using https://github.com/rtissera/libchdr
+
 Mednafen is a portable, utilizing OpenGL and SDL, argument(command-line)-driven multi-system emulator. Mednafen has the ability to remap hotkey functions and virtual system inputs to a keyboard, a joystick, or both simultaneously. Save states are supported, as is real-time game rewinding. Screen snapshots may be taken, in the PNG file format, at the press of a button. Mednafen can record audiovisual movies in the QuickTime file format, with several different lossless codecs supported.
 
 The following systems are supported(refer to the emulation module documentation for more details):
