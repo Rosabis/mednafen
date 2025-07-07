@@ -19,74 +19,86 @@
 ** 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-//#include "../FileStream.h"
-//#include "../MemoryStream.h"
-
+#include <mednafen/libchdr/include/libchdr/chd.h>
 #include "CDAccess.h"
-#include "../VirtualFS.h"
-#include <libchdr/chd.h>
-#include <libchdr/cdrom.h>
 
+
+namespace Mednafen
+{
 struct CHDFILE_TRACK_INFO
 {
-   int32_t LBA;
+   int32 LBA;
 
-   uint32_t DIFormat;
-   uint8_t subq_control;
+   uint32 DIFormat;
+   uint8 subq_control;
 
-   int32_t pregap;
-   int32_t pregap_dv;
+   int32 pregap;
+   int32 pregap_dv;
 
-   int32_t postgap;
+   int32 postgap;
 
-   int32_t chd_offset;
+   int32 index[100];
 
-   int32_t index[100];
-
-   int32_t sectors; // Not including pregap sectors!
+   int32 sectors; // Not including pregap sectors!
    bool FirstFileInstance;
    bool RawAudioMSBFirst;
+   long FileOffset;
    unsigned int SubchannelMode;
 
-   uint32_t LastSamplePos;
-
+   uint32 LastSamplePos;
+   
+   uint32_t fileOffset;
 };
 
-class CDAccess_CHD : public Mednafen::CDAccess
+class CDAccess_CHD : public CDAccess
 {
  public:
 
- CDAccess_CHD(Mednafen::VirtualFS* vfs, const std::string& path, bool image_memcache);
+ CDAccess_CHD(VirtualFS* vfs, const std::string& path, bool image_memcache);
  virtual ~CDAccess_CHD();
 
  virtual void Read_Raw_Sector(uint8 *buf, int32 lba);
 
  virtual bool Fast_Read_Raw_PW_TSRE(uint8* pwbuf, int32 lba) const noexcept;
 
- virtual void Read_TOC(Mednafen::CDUtility::TOC *toc);
+ virtual void Read_TOC(CDUtility::TOC *toc);
 
  private:
 
- bool Load(const std::string& path, bool image_memcache);
+ void Load(VirtualFS* vfs, const std::string& path, bool image_memcache);
  void Cleanup(void);
 
   // MakeSubPQ will OR the simulated P and Q subchannel data into SubPWBuf.
-  int32_t MakeSubPQ(int32_t lba, uint8_t *SubPWBuf) const;
+  int32 MakeSubPQ(int32 lba, uint8 *SubPWBuf) const;
 
-  int32_t NumTracks;
-  int32_t FirstTrack;
-  int32_t LastTrack;
-  int32_t total_sectors;
-  uint8_t disc_type;
-  Mednafen::CDUtility::TOC tocd;
-  CHDFILE_TRACK_INFO Tracks[CD_MAX_TRACKS + 1];
-
+  bool Read_CHD_Hunk_RAW(uint8 *buf, int32 lba, CHDFILE_TRACK_INFO* track);
+  bool Read_CHD_Hunk_M1(uint8 *buf, int32 lba, CHDFILE_TRACK_INFO* track);
+  bool Read_CHD_Hunk_M2(uint8 *buf, int32 lba, CHDFILE_TRACK_INFO* track);
+  void LoadSBI(VirtualFS* vfs, const std::string& sbi_path);
+  
+  int32 NumTracks;
+  int32 FirstTrack;
+  int32 LastTrack;
+  int32 total_sectors;
+  uint8 disc_type;
+  CDUtility::TOC tocd;
+  
+  std::map<uint32, std::array<uint8, 12>> SubQReplaceMap;
+  std::string base_dir;
+  
+  CHDFILE_TRACK_INFO Tracks[100]; // Track #0(HMM?) through 99
+     
+  //struct disc;
+  //struct session sessions[DISC_MAX_SESSIONS];
   int num_sessions;
+  //struct track tracks[DISC_MAX_TRACKS];
   int num_tracks;
 
   chd_file *chd;
   /* hunk data cache */
-  uint8_t *hunkmem;
+  uint8 *hunkmem;
   /* last hunknum read */
   int oldhunk;
+      
 };
+}
