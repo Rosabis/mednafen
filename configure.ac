@@ -239,6 +239,12 @@ AC_SUBST(SNES_EXTRA_CXXFLAGS)
 #
 SS_EXTRA_FLAGS=""
 AX_APPEND_COMPILE_FLAGS([-mtune=haswell], SS_EXTRA_FLAGS)
+case "$host_cpu" in
+ i*86)
+  AX_APPEND_COMPILE_FLAGS([-msse2], SS_EXTRA_FLAGS)
+  AX_APPEND_COMPILE_FLAGS([-mfpmath=sse], SS_EXTRA_FLAGS)
+  ;;
+esac
 AC_SUBST(SS_EXTRA_FLAGS)
 #
 # End ss flags
