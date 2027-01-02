@@ -1,0 +1,101 @@
+name: Windows builds
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Build ${{ matrix.label }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: x86
+            artifact: mednafen-windows-x86
+            msystem: MINGW32
+            prefix: /mingw32
+            packages: mingw-w64-i686-toolchain mingw-w64-i686-gettext mingw-w64-i686-pkgconf mingw-w64-i686-ntldd
+            threads: win32
+            sdl3: false
+          - label: x64
+            artifact: mednafen-windows-x64
+            msystem: UCRT64
+            prefix: /ucrt64
+            packages: mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-flac mingw-w64-ucrt-x86_64-gettext mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-ntldd
+            threads: posix
+            sdl3: true
+
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSYS2 ${{ matrix.msystem }}
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          install: >-
+            base-devel
+            autoconf
+            automake
+            libtool
+            zip
+            ${{ matrix.packages }}
+
+      - name: Install archived MINGW32 multimedia packages
+        if: matrix.msystem == 'MINGW32'
+        run: |
+          mkdir -p packages
+          for package in \
+            mingw-w64-i686-SDL2-2.32.10-1-any.pkg.tar.zst \
+            mingw-w64-i686-flac-1.5.0-2-any.pkg.tar.zst \
+            mingw-w64-i686-libogg-1.3.6-1-any.pkg.tar.zst \
+            mingw-w64-i686-vulkan-loader-1~1.4.363.0-1-any.pkg.tar.zst; do
+            curl -fL --retry 3 "https://repo.msys2.org/mingw/mingw32/$package" -o "packages/$package"
+          done
+          pacman -U --noconfirm --nodeps packages/*.pkg.tar.zst
+
+      - name: Configure and build
+        run: |
+          autoreconf -fi
+          mkdir build
+          cd build
+          ../configure --disable-alsa --disable-jack --enable-threads=${{ matrix.threads }} CPPFLAGS="-DUNICODE=1 -D_UNICODE=1" LDFLAGS="-static-libstdc++ -static-libgcc"
+          make -j2 V=0
+
+      - name: Stage Windows executable
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp build/src/mednafen.exe dist/
+          ntldd -R build/src/mednafen.exe | awk -F' => ' '/=>/ { gsub(/^[ \t]+|[ \t]+$/, "", $1); print $1 }' | sort -u | while read -r dll; do
+            if [ -f "${{ matrix.prefix }}/bin/$dll" ]; then
+              cp "${{ matrix.prefix }}/bin/$dll" dist/
+            fi
+          done
+          if [ "${{ matrix.sdl3 }}" = true ]; then
+            cp "${{ matrix.prefix }}/bin/SDL3.dll" dist/
+          fi
+          test -s dist/mednafen.exe
+          test -s dist/SDL2.dll
+          test -s dist/libFLAC.dll
+          if [ "${{ matrix.sdl3 }}" = true ]; then
+            test -s dist/SDL3.dll
+          fi
+          cp COPYING ChangeLog dist/
+          cd dist
+          zip -r ../${{ matrix.artifact }}.zip .
+
+      - name: Upload ${{ matrix.label }} artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip
+          if-no-files-found: error

@@ -346,7 +346,7 @@ BoolInt CPU_Is_InOrder()
 */
 
 #ifdef _WIN32
-#include "7zWindows.h"
+#include <windows.h>
 #endif
 
 #if !defined(MY_CPU_AMD64) && defined(_WIN32)
@@ -716,7 +716,7 @@ BoolInt CPU_IsSupported_PageGB(void)
 
 #ifdef _WIN32
 
-#include "7zWindows.h"
+#include <windows.h>
 
 BoolInt CPU_IsSupported_CRC32(void)  { return IsProcessorFeaturePresent(PF_ARM_V8_CRC32_INSTRUCTIONS_AVAILABLE) ? 1 : 0; }
 BoolInt CPU_IsSupported_CRYPTO(void) { return IsProcessorFeaturePresent(PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE) ? 1 : 0; }

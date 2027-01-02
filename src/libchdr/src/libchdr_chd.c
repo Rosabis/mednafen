@@ -44,6 +44,10 @@
 #include <limits.h>
 #include <time.h>
 
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+
 #include <libchdr/chd.h>
 #include <libchdr/cdrom.h>
 #include <libchdr/flac.h>
@@ -3397,7 +3401,27 @@ static core_file *core_stdio_fopen(char const *path) {
 	core_file *file = malloc(sizeof(core_file));
 	if (!file)
 		return NULL;
-	if (!(file->argp = fopen(path, "rb"))) {
+#if defined(_WIN32)
+	{
+		int path_length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+		wchar_t *wide_path;
+		if (!path_length) {
+			free(file);
+			return NULL;
+		}
+		wide_path = malloc((size_t)path_length * sizeof(*wide_path));
+		if (!wide_path || !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide_path, path_length)) {
+			free(wide_path);
+			free(file);
+			return NULL;
+		}
+		file->argp = _wfopen(wide_path, L"rb");
+		free(wide_path);
+	}
+#else
+	file->argp = fopen(path, "rb");
+#endif
+	if (!file->argp) {
 		free(file);
 		return NULL;
 	}
