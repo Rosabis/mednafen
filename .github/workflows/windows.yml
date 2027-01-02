@@ -67,7 +67,11 @@ jobs:
           autoreconf -fi
           mkdir build
           cd build
-          ../configure --disable-alsa --disable-jack --enable-threads=${{ matrix.threads }} CPPFLAGS="-DUNICODE=1 -D_UNICODE=1" LDFLAGS="-static-libstdc++ -static-libgcc"
+          ss_args=()
+          if [[ "${{ matrix.msystem }}" == "MINGW32" ]]; then
+            ss_args+=(--enable-ss=yes)
+          fi
+          ../configure --disable-alsa --disable-jack --enable-threads=${{ matrix.threads }} "${ss_args[@]}" CPPFLAGS="-DUNICODE=1 -D_UNICODE=1" LDFLAGS="-static-libstdc++ -static-libgcc"
           make -j2 V=0
 
       - name: Stage Windows executable

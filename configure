@@ -18653,7 +18653,10 @@ else $as_nop
   enable_ss="x86_64 amd64 aarch64* arm64* ppc64* powerpc64*"
 fi
 
-for i in $enable_ss; do case $host_cpu in $i) enable_ss=yes ;; esac; done
+case "$enable_ss" in
+ yes|no) ;;
+ *) for i in $enable_ss; do case $host_cpu in $i) enable_ss=yes ;; esac; done ;;
+esac
 
 if test "x$enable_ss" = "xyes"; then
 

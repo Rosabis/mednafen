@@ -19,7 +19,7 @@ The following systems are supported(refer to the emulation module documentation 
 - Sega Game Gear
 - Sega Genesis/Megadrive
 - Sega Master System
-- Sega Saturn (64-bit only)
+- Sega Saturn (64-bit by default; experimental 32-bit x86 build available with `--enable-ss=yes`)
 - Sony PlayStation
 
 Mednafen is distributed under the terms of the GNU GPLv2.

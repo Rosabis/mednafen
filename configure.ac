@@ -492,7 +492,10 @@ fi
 AC_ARG_ENABLE(ss,
  AC_HELP_STRING([--enable-ss], [build with Sega Saturn emulation [[default=x86_64 amd64 aarch64* arm64* ppc64* powerpc64*]]]),
                   , [enable_ss="x86_64 amd64 aarch64* arm64* ppc64* powerpc64*"])
-for i in $enable_ss; do case $host_cpu in $i) enable_ss=yes ;; esac; done
+case "$enable_ss" in
+ yes|no) ;;
+ *) for i in $enable_ss; do case $host_cpu in $i) enable_ss=yes ;; esac; done ;;
+esac
 
 if test "x$enable_ss" = "xyes"; then
                 AC_DEFINE([WANT_SS_EMU], [1], [Define if we are compiling with Sega Saturn emulation.])
